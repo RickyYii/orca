@@ -53,6 +53,20 @@ describe('ipynb cell mutations language metadata', () => {
     expect(parseIpynb(next).cells[0].language).toBe('shell')
   })
 
+  it('keeps a code cell untouched when code is chosen again', () => {
+    const content = JSON.stringify({
+      metadata: { language_info: { name: 'python' } },
+      nbformat: 4,
+      nbformat_minor: 5,
+      cells: [
+        { cell_type: 'code', metadata: { vscode: { languageId: 'shellscript' } }, source: ['ls'] }
+      ]
+    })
+    const next = updateIpynbCellKind(content, 0, 'code')
+    expect(next).toBe(content)
+    expect(parseIpynb(next).cells[0].language).toBe('shell')
+  })
+
   it('removes an emptied vscode record when markdown becomes code', () => {
     const content = bashNotebook([
       { cell_type: 'markdown', metadata: { vscode: { languageId: 'markdown' } }, source: [] }

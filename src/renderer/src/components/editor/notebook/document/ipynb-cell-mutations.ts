@@ -83,6 +83,10 @@ function clearVscodeLanguageId(cell: Record<string, unknown>): void {
 export function updateIpynbCellKind(content: string, index: number, kind: IpynbCellKind): string {
   const root = parseNotebookRoot(content)
   const cell = ensureCell(root, index)
+  // Why: the cell-type menu re-fires the current kind; that must not drop a cell's own languageId.
+  if (cell.cell_type === kind) {
+    return content
+  }
   cell.cell_type = kind
   if (kind === 'code') {
     cell.outputs = Array.isArray(cell.outputs) ? cell.outputs : []
