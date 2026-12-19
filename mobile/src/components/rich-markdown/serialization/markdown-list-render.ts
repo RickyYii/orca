@@ -48,6 +48,10 @@ export function renderListItems(
       group.push(items[index]!)
       index += 1
     }
+    if (kind === 'blocks') {
+      html.push(...group.map((entry) => renderBlocks(entry.blocksAfterList ?? '')))
+      continue
+    }
     const tag = kind === 'ol' ? 'ol' : 'ul'
     const attrs =
       kind === 'task'
@@ -60,8 +64,11 @@ export function renderListItems(
         const children = item.children.length
           ? renderListItems(scope, item.children, renderBlocks)
           : ''
+        const holdsBlocks =
+          item.blockSource !== undefined ||
+          item.children.some((child) => listKind(child) === 'blocks')
         const blockAttrs =
-          (item.blockSource === undefined ? '' : ` ${ITEM_BLOCKS_ATTRIBUTE}=""`) +
+          (holdsBlocks ? ` ${ITEM_BLOCKS_ATTRIBUTE}=""` : '') +
           (item.blankBefore ? ` ${BLANK_BEFORE_ATTRIBUTE}=""` : '')
         if (kind === 'task') {
           const checked = item.task === true

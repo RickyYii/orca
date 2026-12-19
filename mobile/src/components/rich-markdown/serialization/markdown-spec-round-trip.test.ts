@@ -147,6 +147,16 @@ function links(html: string, editor: boolean) {
   })
 }
 
+// CommonMark 0.31 §5.2, Example 325: a block under an item after its nested list stays in it.
+it.each([
+  '* foo\n  * bar\n\n  baz',
+  '- [ ] Trip\n  - [x] flights\n\n  Renew passport first.\n  - hotel\n- [ ] Groceries',
+  '1. Trip\n   - flights\n     - aisle\n\n     Ask at the desk.\n\n   ```\n   check-in\n   ```\n2. Groceries',
+  '- Trip\n\n  Pack light.\n  - flights\n\n  Renew passport first.'
+])('saves %j so CommonMark reads the same list item blocks', (markdown) => {
+  expect(reference.render(currentMarkdown(load(markdown).scope))).toBe(reference.render(markdown))
+})
+
 it.each(CORPUS.map((markdown) => [JSON.stringify(markdown), markdown]))(
   'reads %s as CommonMark does, and saving it reads back the same note',
   (_name, markdown) => {

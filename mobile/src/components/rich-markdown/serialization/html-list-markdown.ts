@@ -49,19 +49,21 @@ function hasOwnedCodeBlock(item: Element): boolean {
   return false
 }
 
-// An item's paragraphs and code blocks as Markdown lines, or null when the one-line writer applies.
-// Headings, quotes, tables and rules also fall back to that writer rather than lose their markers here.
-function listItemBlockMarkdown(item: Element, isTask: boolean): string | null {
-  if (!item.hasAttribute(ITEM_BLOCKS_ATTRIBUTE) && !hasOwnedCodeBlock(item)) {
-    return null
-  }
+/** An item's paragraphs and code blocks as Markdown: before its nested lists, and after each. */
+type ItemBlocks = { lead: string; firstCode: boolean; afterList: Map<Element, string> }
+
+// Headings, quotes, tables and rules give null, so the one-line writer keeps their text.
+function itemBlocks(item: Element): ItemBlocks | null {
+  const afterList = new Map<Element, string>()
+  let list: Element | null = null
+  let lead = ''
   let body = ''
   let previousCode: boolean | null = null
   let firstCode = false
   // A fence needs no blank line beside it, so tight README items stay tight; paragraphs need one.
   const push = (markdown: string, code: boolean) => {
     if (previousCode === null) {
-      firstCode = code
+      firstCode ||= !list && code
     } else {
       body += previousCode || code ? '\n' : '\n\n'
     }
@@ -69,7 +71,6 @@ function listItemBlockMarkdown(item: Element, isTask: boolean): string | null {
     previousCode = code
   }
   let inline: Node[] = []
-  let nested = false
   const flush = () => {
     const nodes = inline
     const markdown = itemInlineMarkdown(nodes)
@@ -78,6 +79,16 @@ function listItemBlockMarkdown(item: Element, isTask: boolean): string | null {
     if (markdown && (markdown !== LINE_BREAK_TAG || endsSourceBreak(nodes))) {
       push(markdown, false)
     }
+  }
+  const endBody = () => {
+    flush()
+    if (list) {
+      afterList.set(list, body)
+    } else {
+      lead = body
+    }
+    body = ''
+    previousCode = null
   }
   const pending: (Node | null)[] = []
   const pushChildren = (parent: Node) => {
@@ -97,11 +108,15 @@ function listItemBlockMarkdown(item: Element, isTask: boolean): string | null {
     }
     if (node instanceof Element) {
       const tag = node.tagName.toLowerCase()
-      if (tag === 'ul' || tag === 'ol' || tag === 'label') {
-        nested ||= tag !== 'label'
+      if (tag === 'label') {
         continue
       }
-      if (nested || /^(h[1-6]|blockquote|table|hr)$/.test(tag)) {
+      if (tag === 'ul' || tag === 'ol') {
+        endBody()
+        list = node
+        continue
+      }
+      if (/^(h[1-6]|blockquote|table|hr)$/.test(tag)) {
         return null
       }
       if (tag === 'pre') {
@@ -116,17 +131,23 @@ function listItemBlockMarkdown(item: Element, isTask: boolean): string | null {
         continue
       }
     }
-    if (nested && node.textContent?.trim()) {
-      return null
-    }
     inline.push(node)
   }
-  flush()
-  if (!body) {
+  endBody()
+  return { lead, firstCode, afterList }
+}
+
+// Blocks before an item's nested lists as Markdown, or null when the one-line writer applies.
+function listItemBlockMarkdown(item: Element, isTask: boolean): string | null {
+  if (!item.hasAttribute(ITEM_BLOCKS_ATTRIBUTE) && !hasOwnedCodeBlock(item)) {
+    return null
+  }
+  const blocks = itemBlocks(item)
+  if (!blocks?.lead) {
     return null
   }
   // The task reader cannot open a fence after the checkbox, so an empty first line holds the place.
-  return isTask && firstCode ? `${LINE_BREAK_TAG}\n${body}` : body
+  return isTask && blocks.firstCode ? `${LINE_BREAK_TAG}\n${blocks.lead}` : blocks.lead
 }
 
 /** The lists directly inside an item, rather than every list anywhere beneath it. */
@@ -191,8 +212,16 @@ export function listMarkdown(element: Element, indent = '', legacyChildIndent = 
       const line = itemLine(indent + marker, indentFollowingLines(text, followingIndent), isTask)
       const childIndent =
         legacyChildIndent && tag === 'ol' && !blockMarkdown ? `${indent}  ` : continuation
+      // A blank line keeps blocks after a nested list from reading as its last item's lazy lines.
+      const afterList = blockMarkdown ? itemBlocks(item)?.afterList : undefined
       const nested = directNestedLists(item)
-        .map((list) => listMarkdown(list, childIndent, legacyChildIndent))
+        .flatMap((list) => {
+          const blocks = afterList?.get(list)
+          return [
+            listMarkdown(list, childIndent, legacyChildIndent),
+            blocks ? `\n${continuation}${indentFollowingLines(blocks, continuation)}` : ''
+          ]
+        })
         .filter(Boolean)
         .join('\n')
       const gap = indent && item.hasAttribute(BLANK_BEFORE_ATTRIBUTE) ? '\n' : ''

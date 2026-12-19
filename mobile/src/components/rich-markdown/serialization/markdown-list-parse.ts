@@ -16,6 +16,8 @@ export type ParsedListItem = {
   blockSource?: string
   /** A nested item with a blank line above it, written back so its list stays loose. */
   blankBefore?: boolean
+  /** Its parent's blocks after a nested list, in order among the children; no item of its own. */
+  blocksAfterList?: string
   children: ParsedListItem[]
 }
 
@@ -62,8 +64,11 @@ export function parseListLine(line: string): ParsedListItem | null {
   }
 }
 
-/** Which of the three list shapes an item belongs to; a run of one kind becomes one list. */
-export function listKind(item: ParsedListItem): 'task' | 'ol' | 'ul' {
+/** An item's list shape, or `blocks` for its parent's; a run of one kind becomes one list. */
+export function listKind(item: ParsedListItem): 'task' | 'ol' | 'ul' | 'blocks' {
+  if (item.blocksAfterList !== undefined) {
+    return 'blocks'
+  }
   if (item.task !== null) {
     return 'task'
   }
@@ -125,7 +130,9 @@ function interruptsParagraph(line: string, next: string): boolean {
 function listItemBlocks(
   lines: string[],
   startIndex: number,
-  item: ParsedListItem
+  item: ParsedListItem,
+  width = markerContentColumn(lines[startIndex] ?? ''),
+  first = item.text
 ): { source: string; nextIndex: number } | null {
   if (
     /^\[[ xX]\]$/.test(item.text) ||
@@ -133,12 +140,11 @@ function listItemBlocks(
   ) {
     return null
   }
-  const width = markerContentColumn(lines[startIndex] ?? '')
   if (width === null) {
     return null
   }
-  const body = [item.text]
-  let fence = openingFence(item.text)
+  const body = [first]
+  let fence = openingFence(first)
   let hasBlocks = fence !== null
   let paragraphOpen = false
   let index = startIndex + 1
@@ -217,8 +223,13 @@ export function parseListTree(
   lines: string[],
   startIndex: number
 ): { items: ParsedListItem[]; nextIndex: number } {
-  type ListLevel = { indent: number; children: ParsedListItem[] }
-  const root: ListLevel = { indent: -1, children: [] }
+  type ListLevel = {
+    indent: number
+    column: number
+    item?: ParsedListItem
+    children: ParsedListItem[]
+  }
+  const root: ListLevel = { indent: -1, column: Infinity, children: [] }
   const stack: ListLevel[] = [root]
   let index = startIndex
   let topColumn = Infinity
@@ -229,6 +240,31 @@ export function parseListTree(
     }
     const line = lines[next] ?? ''
     const item = parseListLine(line)
+    // CommonMark §5.2: a block indented under an item after a blank line follows its nested list.
+    let depth = item || next === index ? 0 : stack.length - 1
+    while (depth > 0 && stack[depth]!.column > leadingIndentWidth(line)) {
+      depth -= 1
+    }
+    const owner = stack[depth]!
+    // This reader nests a sub-list short of the owner's content too, but CommonMark does not.
+    const afterList =
+      owner.item && (stack[depth + 1]?.indent ?? -1) >= owner.column
+        ? listItemBlocks(lines, next - 1, owner.item, owner.column, '')
+        : null
+    if (afterList) {
+      stack.length = depth + 1
+      owner.children.push({
+        indent: owner.column,
+        ordered: false,
+        orderedNumber: null,
+        task: null,
+        text: '',
+        blocksAfterList: afterList.source.slice(1),
+        children: []
+      })
+      index = afterList.nextIndex
+      continue
+    }
     // After a blank line only a list line reaching the top item's content nests; rules stay out.
     if (!item || (next > index && (item.indent < topColumn || isThematicBreak(line)))) {
       break
@@ -238,15 +274,16 @@ export function parseListTree(
     while (stack.length > 1 && item.indent <= stack[stack.length - 1]!.indent) {
       stack.pop()
     }
+    const column = markerContentColumn(line) ?? Infinity
     if (stack.length === 1) {
-      topColumn = markerContentColumn(line) ?? Infinity
+      topColumn = column
     }
     // Why: the writer escapes rule-like bullet text by depth, so unescape by depth too, not by indentation.
     if (stack.length === 1 && listKind(item) === 'ul') {
       item.text = unescapeBulletRuleText(item.text)
     }
     stack[stack.length - 1]!.children.push(item)
-    stack.push(item)
+    stack.push({ indent: item.indent, column, item, children: item.children })
     const blocks = listItemBlocks(lines, index, item)
     if (blocks) {
       item.blockSource = blocks.source
