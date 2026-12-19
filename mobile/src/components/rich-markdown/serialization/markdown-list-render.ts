@@ -33,6 +33,9 @@ function itemContent(item: ParsedListItem, renderBlocks: (markdown: string) => s
   )
 }
 
+/** Marks a list split from the one right above it by item kind alone, not by a blank line. */
+export const LIST_RUN_ATTRIBUTE = 'data-list-run'
+
 // Render one list per same-kind run; disable task checkboxes under read-only surface or user toggles would go unrecorded.
 export function renderListItems(
   scope: RichMarkdownEditorScope,
@@ -78,7 +81,8 @@ export function renderListItems(
         return `<li${orderedAttrs}${blockAttrs}>${itemContent(item, renderBlocks)}${children}</li>`
       })
       .join('')
-    html.push(`<${tag}${attrs}>${rendered}</${tag}>`)
+    const run = html.length ? ` ${LIST_RUN_ATTRIBUTE}=""` : ''
+    html.push(`<${tag}${attrs}${run}>${rendered}</${tag}>`)
   }
   return html.join('')
 }

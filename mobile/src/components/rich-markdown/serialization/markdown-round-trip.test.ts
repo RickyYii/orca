@@ -331,6 +331,18 @@ describe('the editor document, from markdown and back', () => {
   })
 
   it.each([
+    ['- [ ] Standup\n- [ ] Review PR\n- Lunch', '- [x] Standup\n- [ ] Review PR\n- Lunch'],
+    ['- a\n- [ ] b\n- c', '- a\n- [x] b\n- c'],
+    ['- [ ] a\n- b\n- [ ] c', '- [x] a\n- b\n- [ ] c'],
+    ['- [ ] a\n\n- b', '- [x] a\n\n- b']
+  ])('saves only the ticked box of the checklist %j', (markdown, saved) => {
+    const { scope, editor } = surface(markdown)
+
+    editor.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked = true
+    expect(currentMarkdown(scope)).toBe(saved)
+  })
+
+  it.each([
     ['a bullet', '- Use the wrapper, never\n  raw tsc here.\n- Next', 2],
     ['a nested item', '- Parent\n  - Child that\n    wraps\n  - Child two\n- Last', 4],
     ['a task aligned to its text', '- [ ] Ship **the\n      release** now\n- [ ] Tag', 2],

@@ -2,6 +2,7 @@ import { blockMarkdown } from '../serialization/html-block-markdown'
 import { bareUrlLink, isBareUrl } from '../serialization/html-emphasis-delimiter'
 import { escapeLiteralHtml } from '../serialization/markdown-escaping'
 import { markdownToHtml } from '../serialization/markdown-to-html'
+import { LIST_RUN_ATTRIBUTE } from '../serialization/markdown-list-render'
 import {
   BARE_URL_LINK_ATTRIBUTE,
   WORKSPACE_IMAGE_PATH_ATTRIBUTE
@@ -21,13 +22,26 @@ import {
 const LEADING_BLANK_LINES = /^(?:[ \t]*\r?\n)*/
 const FRONT_MATTER_ATTRIBUTE = 'data-front-matter'
 
+// A run the reader split off its list by item kind follows it directly; a blank line loosens it.
+function blockGap(node: Node, previous: Node | undefined): string {
+  const list =
+    node instanceof Element && node.hasAttribute(LIST_RUN_ATTRIBUTE)
+      ? node.previousElementSibling
+      : null
+  return list === previous && list?.matches('ul, ol') ? '\n' : '\n\n'
+}
+
 /** What the surface holds right now, as markdown: every body block, blank ones dropped. */
 export function currentMarkdown(scope: RichMarkdownEditorScope): string {
-  return Array.from(editorElement(scope).childNodes)
+  const blocks = Array.from(editorElement(scope).childNodes)
     .filter((node) => !(node instanceof Element && node.hasAttribute(FRONT_MATTER_ATTRIBUTE)))
-    .map((node) => blockMarkdown(node))
-    .filter((block) => block.trim().length > 0)
-    .join('\n\n')
+    .map((node) => ({ node, markdown: blockMarkdown(node) }))
+    .filter((block) => block.markdown.trim().length > 0)
+  return blocks
+    .map(({ node, markdown }, index) =>
+      index ? blockGap(node, blocks[index - 1]?.node) + markdown : markdown
+    )
+    .join('')
     .trimEnd()
 }
 
