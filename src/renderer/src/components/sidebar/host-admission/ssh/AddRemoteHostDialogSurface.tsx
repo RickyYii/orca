@@ -2,7 +2,11 @@ import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
-import { EMPTY_FORM, type EditingTarget } from '../../../ssh-host-form/ssh-target-draft'
+import {
+  EMPTY_FORM,
+  isSshTargetFormDirty,
+  type EditingTarget
+} from '../../../ssh-host-form/ssh-target-draft'
 import type { SshConfigHostSummary } from '../../../../../../shared/remote-runtime/ssh/ssh-types'
 import { parseHostAccessLink } from '../../../../../../shared/remote-runtime/pairing/remote-pairing-address'
 import { translateRemotePairingFailureDescription } from '@/lib/remote-pairing/remote-pairing-copy'
@@ -20,6 +24,7 @@ import {
 } from './add-remote-host-ssh-actions'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { runWithFinally } from '@/lib/run-with-finally'
+import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
 import { appStoreActions } from '@/store/actions'
 
 export type AddRemoteHostMode = 'ssh' | 'server' | 'wsl'
@@ -292,6 +297,10 @@ export function AddRemoteHostDialog({
     )
   }
 
+  const hasUnsavedDraft =
+    isSshTargetFormDirty(sshForm, EMPTY_FORM) ||
+    serverName.trim() !== '' ||
+    pairingCode.trim() !== ''
   const showSshConfigPicker = renderMode === 'ssh' && sshView === 'config-picker'
 
   return (
@@ -305,6 +314,7 @@ export function AddRemoteHostDialog({
     >
       <DialogContent
         onCloseAutoFocus={onCloseAutoFocus}
+        onInteractOutside={preventOutsideDismissWhenDirty(() => hasUnsavedDraft)}
         density={renderMode === 'ssh' && !showSshConfigPicker ? 'responsive' : 'default'}
         className={
           showSshConfigPicker
