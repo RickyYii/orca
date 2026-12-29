@@ -2,6 +2,7 @@ import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { PickerModal } from '../../components/sheets/PickerModal'
 import { openExternalLink as openMobilePrUrl } from '../../platform/external-links/external-link'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { typedBranchName } from '../../../../src/shared/git/branch-switch-target'
 import { switchableBranches } from '../branches/switchable-branches'
 import type { MobileSourceControlState } from '../use-mobile-source-control-state'
 
@@ -63,6 +64,7 @@ export function MobileSourceControlModals({ state }: Props) {
         title={t('sourceControl.modals.switchBranchTitle', 'Switch branch')}
         // Real repos list dozens to hundreds of branches; the check marks the current one.
         searchable
+        toSearchQuery={typedBranchName}
         options={branchOptions}
         selected={localBranches?.current ?? ''}
         loading={localBranches === null && localBranchesError === null}

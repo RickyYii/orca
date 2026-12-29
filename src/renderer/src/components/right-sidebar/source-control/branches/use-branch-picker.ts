@@ -12,6 +12,7 @@ import type {
   RuntimeGitLocalBranches,
   RuntimeRepoSearchRefs
 } from '../../../../../../shared/worktree/catalog/runtime-worktree-contracts'
+import { typedBranchName } from '#shared/git/branch-switch-target'
 import { branchPickerRows, indexLocalBranchRows, type BranchPickerRow } from './branch-picker-rows'
 import { branchPickerReadError } from './branch-picker-read-error'
 
@@ -96,8 +97,7 @@ export function useBranchPicker(options: BranchPickerOptions) {
     onOpenChangeRef.current?.(next)
   }, [])
   const [query, setQuery] = useState('')
-  // No branch name can hold a space, so typed words stand for the dashed name.
-  const branchQuery = query.trim().replace(/ +/g, '-')
+  const branchQuery = typedBranchName(query)
   const [local, setLocal] = useState(EMPTY_LOCAL)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)

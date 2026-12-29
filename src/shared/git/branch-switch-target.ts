@@ -24,3 +24,8 @@ export function isBranchNameValid(name: string): boolean {
       )
   )
 }
+
+/** No branch name can hold a space, so typed words stand for the dashed name. */
+export function typedBranchName(query: string): string {
+  return query.trim().replace(/ +/g, '-')
+}
