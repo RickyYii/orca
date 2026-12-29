@@ -122,12 +122,22 @@ export function setThreadNotificationSnooze(
   return { applied: true }
 }
 
+type SnoozeSettingStore = Store & Pick<RuntimeStore, 'getSettings'>
+
+/** Turned off, the sidebar shows no snoozes. A host without a window never set it. */
+function sidebarHidesSnoozes(store: SnoozeSettingStore): boolean {
+  return store.getSettings().experimentalUnifiedSidebar === false
+}
+
 /** The execution host can keep sending phone alerts after the desktop disconnects. */
 export function isPhoneFinishSnoozed(
-  store: Store,
+  store: SnoozeSettingStore,
   paneKey: string,
   news: ThreadNotification
 ): boolean {
+  if (sidebarHidesSnoozes(store)) {
+    return false
+  }
   const rows = read(store)
   const now = Date.now()
   if (rows && news.dispatch && news.requests?.length) {
@@ -157,7 +167,7 @@ export function isPhoneFinishSnoozed(
 
 /** Whether the news in an agent's current row can wait until its thread wakes. */
 export function isAgentRowSnoozed(
-  store: Store & Pick<RuntimeStore, 'getSettings'>,
+  store: SnoozeSettingStore,
   row: AgentStatusIpcPayload,
   dispatch: string | undefined
 ): boolean {
@@ -166,8 +176,7 @@ export function isAgentRowSnoozed(
     !rows ||
     // A working agent's bell may be its only way to ask.
     row.state === 'working' ||
-    // Turned off, the sidebar shows no snoozes. A host without a window never set it.
-    store.getSettings().experimentalUnifiedSidebar === false
+    sidebarHidesSnoozes(store)
   ) {
     return false
   }
