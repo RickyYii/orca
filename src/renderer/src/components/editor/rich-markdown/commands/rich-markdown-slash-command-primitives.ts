@@ -9,6 +9,7 @@ export type SlashMenuState = {
   to: number
   left: number
   top: number
+  inTableCell: boolean
 }
 
 export type SlashCommandId =
@@ -58,6 +59,8 @@ export type SlashCommand = {
   icon: SlashCommandIcon
   group: SlashCommandGroup
   description: string
+  /** A Markdown table cell holds one line, so a block there reopens as text. */
+  fitsTableCell?: boolean
   run: (editor: Editor) => void
 }
 

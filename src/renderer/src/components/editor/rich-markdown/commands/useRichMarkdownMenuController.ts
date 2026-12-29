@@ -70,8 +70,11 @@ export function useRichMarkdownMenuController({
   )
 
   const filteredSlashCommands = useMemo(() => {
-    return filterRichMarkdownSlashCommands(slashCommands, slashMenu?.query ?? '')
-  }, [slashMenu?.query])
+    const offered = slashMenu?.inTableCell
+      ? slashCommands.filter((command) => command.fitsTableCell)
+      : slashCommands
+    return filterRichMarkdownSlashCommands(offered, slashMenu?.query ?? '')
+  }, [slashMenu?.query, slashMenu?.inTableCell])
   const selectedCommandIndex = resolveSelectedMenuIndex(
     slashSelection,
     slashMenu?.query ?? null,

@@ -1,5 +1,6 @@
 import type React from 'react'
 import type { Editor } from '@tiptap/react'
+import { isInTable } from '@tiptap/pm/tables'
 import type { SlashCommand, SlashMenuState } from './rich-markdown-slash-command-primitives'
 
 // A slash query has no spaces and block names are short, so longer text cannot be one.
@@ -73,6 +74,7 @@ export function syncSlashMenu(
     from: start,
     to: selection.from,
     left: coords.left - rect.left,
-    top: coords.bottom - rect.top + 8
+    top: coords.bottom - rect.top + 8,
+    inTableCell: isInTable(state)
   })
 }

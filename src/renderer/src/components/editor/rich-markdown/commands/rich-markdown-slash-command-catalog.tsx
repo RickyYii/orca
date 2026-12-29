@@ -245,6 +245,7 @@ export const slashCommands: SlashCommand[] = [
     aliases: ['latex', 'equation', 'formula'],
     icon: icon(Sigma),
     group: 'Advanced',
+    fitsTableCell: true,
     get description() {
       return translate(
         'auto.components.editor.rich.markdown.slash.commands.565907cf7a',
@@ -286,6 +287,7 @@ export const slashCommands: SlashCommand[] = [
     aliases: ['img'],
     icon: icon(ImageIcon),
     group: 'Media',
+    fitsTableCell: true,
     get description() {
       return translate(
         'auto.components.editor.rich.markdown.slash.commands.3324eb391a',
@@ -306,6 +308,7 @@ export const slashCommands: SlashCommand[] = [
     aliases: ['smile', 'reaction', 'icon'],
     icon: textIcon('🙂'),
     group: 'Others',
+    fitsTableCell: true,
     get description() {
       return translate(
         'auto.components.editor.rich.markdown.slash.commands.07e1b32396',

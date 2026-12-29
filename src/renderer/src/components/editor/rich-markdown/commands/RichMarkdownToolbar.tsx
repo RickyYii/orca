@@ -1,5 +1,6 @@
 import React from 'react'
-import type { Editor } from '@tiptap/react'
+import { useEditorState, type Editor } from '@tiptap/react'
+import { isInTable } from '@tiptap/pm/tables'
 import {
   ChevronRight,
   Heading1,
@@ -39,7 +40,13 @@ function Separator(): React.JSX.Element {
   return <div className="rich-markdown-toolbar-separator" />
 }
 
-function RichMarkdownMoreBlocksMenu({ editor }: { editor: Editor | null }): React.JSX.Element {
+function RichMarkdownMoreBlocksMenu({
+  editor,
+  disabled
+}: {
+  editor: Editor | null
+  disabled: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const label = t('auto.components.editor.RichMarkdownToolbar.91a843fb43', 'More blocks')
 
@@ -53,6 +60,7 @@ function RichMarkdownMoreBlocksMenu({ editor }: { editor: Editor | null }): Reac
                 type="button"
                 className="rich-markdown-toolbar-button"
                 aria-label={label}
+                disabled={disabled}
                 onMouseDown={(event) => event.preventDefault()}
               >
                 <MoreHorizontal className="size-3.5" />
@@ -96,6 +104,9 @@ export function RichMarkdownToolbar({
   onImagePick
 }: RichMarkdownToolbarProps): React.JSX.Element {
   const t = useTranslate()
+  // A table cell holds one line, so a block there would reopen as plain text.
+  const inTable =
+    useEditorState({ editor, selector: () => editor !== null && isInTable(editor.state) }) ?? false
   return (
     <div className="rich-markdown-editor-toolbar">
       <RichMarkdownToolbarButton
@@ -107,6 +118,7 @@ export function RichMarkdownToolbar({
       </RichMarkdownToolbarButton>
       <RichMarkdownToolbarButton
         active={false}
+        disabled={inTable}
         label={t('auto.components.editor.RichMarkdownToolbar.abb5100a3d', 'Heading 1')}
         onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
       >
@@ -114,6 +126,7 @@ export function RichMarkdownToolbar({
       </RichMarkdownToolbarButton>
       <RichMarkdownToolbarButton
         active={false}
+        disabled={inTable}
         label={t('auto.components.editor.RichMarkdownToolbar.d34a2021c8', 'Heading 2')}
         onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
       >
@@ -121,6 +134,7 @@ export function RichMarkdownToolbar({
       </RichMarkdownToolbarButton>
       <RichMarkdownToolbarButton
         active={false}
+        disabled={inTable}
         label={t('auto.components.editor.RichMarkdownToolbar.cf5817d827', 'Heading 3')}
         onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
       >
@@ -151,6 +165,7 @@ export function RichMarkdownToolbar({
       <Separator />
       <RichMarkdownToolbarButton
         active={false}
+        disabled={inTable}
         label={t('auto.components.editor.RichMarkdownToolbar.5d1539e5a9', 'Bullet list')}
         onClick={() => editor?.chain().focus().toggleBulletList().run()}
       >
@@ -158,6 +173,7 @@ export function RichMarkdownToolbar({
       </RichMarkdownToolbarButton>
       <RichMarkdownToolbarButton
         active={false}
+        disabled={inTable}
         label={t('auto.components.editor.RichMarkdownToolbar.31630ed66e', 'Numbered list')}
         onClick={() => editor?.chain().focus().toggleOrderedList().run()}
       >
@@ -165,6 +181,7 @@ export function RichMarkdownToolbar({
       </RichMarkdownToolbarButton>
       <RichMarkdownToolbarButton
         active={false}
+        disabled={inTable}
         label={t('auto.components.editor.RichMarkdownToolbar.f97031be09', 'Checklist')}
         onClick={() => editor?.chain().focus().toggleTaskList().run()}
       >
@@ -173,6 +190,7 @@ export function RichMarkdownToolbar({
       <Separator />
       <RichMarkdownToolbarButton
         active={false}
+        disabled={inTable}
         label={t('auto.components.editor.RichMarkdownToolbar.f6a51cb9af', 'Quote')}
         onClick={() => editor?.chain().focus().toggleBlockquote().run()}
       >
@@ -192,7 +210,7 @@ export function RichMarkdownToolbar({
       >
         <ImageIcon className="size-3.5" />
       </RichMarkdownToolbarButton>
-      <RichMarkdownMoreBlocksMenu editor={editor} />
+      <RichMarkdownMoreBlocksMenu editor={editor} disabled={inTable} />
     </div>
   )
 }
