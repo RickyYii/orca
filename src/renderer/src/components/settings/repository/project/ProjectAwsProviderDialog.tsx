@@ -3,6 +3,7 @@ import type { ProjectAwsSecretsManagerConnector } from '../../../../../../shared
 import { errorMessage } from '../../../../../../shared/errors/error-message'
 import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
 import { useTranslate } from '@/i18n/use-translate'
+import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
 import { Button } from '../../../ui/button'
 import {
   Dialog,
@@ -33,12 +34,17 @@ export function ProjectAwsProviderDialog({
   onDisconnect
 }: ProjectAwsProviderDialogProps): React.JSX.Element {
   const t = useTranslate()
-  const [region, setRegion] = useState(initialConfig?.region ?? 'us-east-1')
-  const [localProfile, setLocalProfile] = useState(initialConfig?.localProfile ?? '')
+  const [start] = useState({
+    region: initialConfig?.region ?? 'us-east-1',
+    localProfile: initialConfig?.localProfile ?? ''
+  })
+  const [region, setRegion] = useState(start.region)
+  const [localProfile, setLocalProfile] = useState(start.localProfile)
   const [saving, setSaving] = useState(false)
   const [regionError, setRegionError] = useState<string | null>(null)
   const [errorText, setErrorText] = useState<string | null>(null)
 
+  const hasUnsavedDraft = region !== start.region || localProfile !== start.localProfile
   const trimmedRegion = region.trim()
   const trimmedProfile = localProfile.trim()
 
@@ -83,7 +89,11 @@ export function ProjectAwsProviderDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
-      <DialogContent size="form" busy={saving}>
+      <DialogContent
+        size="form"
+        busy={saving}
+        onInteractOutside={preventOutsideDismissWhenDirty(() => hasUnsavedDraft)}
+      >
         <DialogHeader>
           <DialogTitle>
             <span className="inline-flex items-center gap-2">

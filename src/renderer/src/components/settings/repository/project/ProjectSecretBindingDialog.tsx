@@ -4,6 +4,7 @@ import { Lock } from 'lucide-react'
 import type { ProjectSecretConnectorsConfig } from '../../../../../../shared/project/project-types'
 import type { ProjectSecretProviderKind } from '../../../../../../shared/project/secrets/project-secret-types'
 import { useTranslate } from '@/i18n/use-translate'
+import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { Button } from '../../../ui/button'
 import {
@@ -104,6 +105,7 @@ export function ProjectSecretBindingDialog({
     }
     return ''
   })
+  const [primaryStart, setPrimaryStart] = useState(primaryInput)
   const [revealValue, setRevealValue] = useState(false)
   const [awsJsonKey, setAwsJsonKey] = useState(() => initialAws?.jsonKey ?? '')
   const [awsRegion, setAwsRegion] = useState('')
@@ -124,11 +126,12 @@ export function ProjectSecretBindingDialog({
     setProviderKind(next)
     setRevealValue(false)
     setErrorText(null)
-    if (next === 'onepassword') {
-      setPrimaryInput(connectors?.onepassword?.vault ? `op://${connectors.onepassword.vault}/` : '')
-    } else {
-      setPrimaryInput('')
-    }
+    const nextStart =
+      next === 'onepassword' && connectors?.onepassword?.vault
+        ? `op://${connectors.onepassword.vault}/`
+        : ''
+    setPrimaryInput(nextStart)
+    setPrimaryStart(nextStart)
   }
 
   const providerNeedsSetup =
@@ -141,6 +144,11 @@ export function ProjectSecretBindingDialog({
   const hasValue = trimmedPrimary.length > 0 && opReferenceValid
   const allowEmptyValue = isCreate && providerKind === 'host-vault' && primaryInput.length === 0
   const [attempted, setAttempted] = useSubmitAttempt(open)
+  const hasUnsavedDraft =
+    nameInput !== initialSecretName ||
+    primaryInput !== primaryStart ||
+    awsJsonKey !== (initialAws?.jsonKey ?? '') ||
+    awsRegion !== ''
 
   const handleSubmit = (event?: React.FormEvent): void => {
     event?.preventDefault()
@@ -213,7 +221,11 @@ export function ProjectSecretBindingDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
-      <DialogContent size="form" busy={saving}>
+      <DialogContent
+        size="form"
+        busy={saving}
+        onInteractOutside={preventOutsideDismissWhenDirty(() => hasUnsavedDraft)}
+      >
         <DialogHeader>
           <DialogTitle>
             {isCreate

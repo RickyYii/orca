@@ -5,6 +5,7 @@ import { errorMessage } from '../../../../../../shared/errors/error-message'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
 import { useTranslate } from '@/i18n/use-translate'
+import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
 import { Button } from '../../../ui/button'
 import {
   Dialog,
@@ -37,11 +38,16 @@ export function ProjectOnePasswordProviderDialog({
   onDisconnect
 }: ProjectOnePasswordProviderDialogProps): React.JSX.Element {
   const t = useTranslate()
-  const [vault, setVault] = useState(initialConfig?.vault ?? '')
-  const [account, setAccount] = useState(initialConfig?.account ?? '')
+  const [start] = useState({
+    vault: initialConfig?.vault ?? '',
+    account: initialConfig?.account ?? ''
+  })
+  const [vault, setVault] = useState(start.vault)
+  const [account, setAccount] = useState(start.account)
   const [saving, setSaving] = useState(false)
   const [errorText, setErrorText] = useState<string | null>(null)
 
+  const hasUnsavedDraft = vault !== start.vault || account !== start.account
   const verifyCommand = account.trim() ? `op whoami --account ${account.trim()}` : 'op whoami'
 
   const handleSubmit = async (event?: React.FormEvent): Promise<void> => {
@@ -76,7 +82,11 @@ export function ProjectOnePasswordProviderDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
-      <DialogContent size="form" busy={saving}>
+      <DialogContent
+        size="form"
+        busy={saving}
+        onInteractOutside={preventOutsideDismissWhenDirty(() => hasUnsavedDraft)}
+      >
         <DialogHeader>
           <DialogTitle>
             <span className="inline-flex items-center gap-2">
