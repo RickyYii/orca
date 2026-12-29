@@ -1,6 +1,11 @@
 import { captureEditorFileOperationProvenance } from '@/lib/editor/file-operations/editor-file-operation-provenance'
 import { pendingTabsOfFileAnswered } from '@/lib/editor/file-operations/migrate-restored-editor-file-owner'
 import { requestEditorSaveQuiesce } from '@/lib/editor/autosave/editor-autosave'
+import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
+import {
+  getFileExplorerOperationOwner,
+  getFileExplorerOperationRoute
+} from '@/lib/files/explorer/file-explorer-operation-owner'
 import { getWorkspacePath } from '@/lib/workspace/ownership/workspace-path'
 import { runtimeEnvironmentIdUnlessTwin } from '@/lib/workspace/ownership/resolve-owner'
 import { contentRekeyOutcome } from '@/runtime/workspace-layout/intents/layout-owner-content-rekeys'
@@ -19,10 +24,31 @@ import type { TabMoveFailure } from './move-tab-to-workspace'
 
 type Moved = { tabId: string } | { failed: TabMoveFailure }
 
+/** Whether the file sits behind a link that leads out of the target workspace. */
+async function isLinkedOutOf(workspaceKey: string, filePath: string): Promise<boolean> {
+  const worktreePath = getWorkspacePath(useAppStore.getState(), workspaceKey)
+  const route = getFileExplorerOperationRoute(getFileExplorerOperationOwner(workspaceKey))
+  if (
+    !worktreePath ||
+    !relativePathInsideRoot(worktreePath, filePath) ||
+    route?.target.kind !== 'local' ||
+    route.connectionId
+  ) {
+    return false
+  }
+  try {
+    const context = { target: route.target, worktreeId: workspaceKey, worktreePath }
+    return (await statUserOpenedPath(context, filePath)).escapesWorktree
+  } catch {
+    return false
+  }
+}
+
 function migrationOf(
   state: AppState,
   fileId: string,
-  { workspaceKey, hostId }: TabWorkspaceSpot
+  { workspaceKey, hostId }: TabWorkspaceSpot,
+  linkedOut: boolean
 ): RestoredEditorOwnerMigration | null {
   const file = state.openFiles.find((entry) => entry.id === fileId)
   const root = getWorkspacePath(state, workspaceKey)
@@ -39,8 +65,8 @@ function migrationOf(
     return {
       fileId,
       targetWorktreeId: workspaceKey,
-      // A path outside the workspace stands for itself.
-      targetRelativePath: inside || file.filePath,
+      // A path outside the workspace, or linked out of it, stands for itself.
+      targetRelativePath: (!linkedOut && inside) || file.filePath,
       targetExecutionHostId: hostId,
       targetRuntimeEnvironmentId: environmentId,
       targetOperationProvenance: captureEditorFileOperationProvenance(
@@ -96,13 +122,14 @@ export async function moveEditorTabToWorkspace(
     release()
     return { failed: 'call_failed' }
   }
+  const linkedOut = await isLinkedOutOf(workspaceKey, source.filePath)
   const state = useAppStore.getState()
   // Waiting can bring in typing the editor had not handed over yet.
   if (inOtherWindow && state.openFiles.find((file) => file.id === fileId)?.isDirty) {
     release()
     return { failed: 'unsaved_elsewhere' }
   }
-  const args = migrationOf(state, fileId, spot)
+  const args = migrationOf(state, fileId, spot, linkedOut)
   if (!args) {
     release()
     return { failed: 'other_partition' }
