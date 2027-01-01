@@ -11,11 +11,7 @@ import {
   WORKER_RELEASE_VIEW,
   workerStopFailure
 } from './worker-release-agent-view'
-import {
-  getOptionalStringFlag,
-  getPresentStringFlag,
-  getRequiredStringFlag
-} from '../../arguments/flags'
+import { getPresentStringFlag, getRequiredStringFlag } from '../../arguments/flags'
 import { getOptionalPositiveIntegerValueFlag } from '../numeric-flags'
 import { RuntimeClientError } from '../../runtime/connection/types'
 import { callOrchestrationMutation } from '../recovery/mutation-request'
@@ -132,7 +128,7 @@ export const ORCHESTRATION_WORKER_TERMINAL_HANDLERS: Record<string, CommandHandl
   'orchestration worker-retain': keepWorkerOpen,
 
   'orchestration worker-list': async ({ flags, client, json }) => {
-    const terminalState = getOptionalStringFlag(flags, 'terminal-state')
+    const terminalState = getPresentStringFlag(flags, 'terminal-state')
     if (
       terminalState &&
       !WORKER_TERMINAL_LIST_STATES.includes(
@@ -156,7 +152,7 @@ export const ORCHESTRATION_WORKER_TERMINAL_HANDLERS: Record<string, CommandHandl
         run: scope.run,
         terminalState,
         ...(flags.has('include-remote') ? { includeRemote: true } : {}),
-        on: getOptionalStringFlag(flags, 'on'),
+        on: getPresentStringFlag(flags, 'on'),
         cursor,
         limit
       }
