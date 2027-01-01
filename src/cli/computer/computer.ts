@@ -2,11 +2,12 @@ import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-metho
 import type { ComputerProviderCapabilities } from '#shared/computer/computer-use-runtime-types'
 import type { CommandHandler } from '../dispatch/dispatch'
 import {
-  getOptionalNonNegativeIntegerFlag,
-  getOptionalPositiveIntegerFlag,
   getOptionalStringFlag,
+  getPresentNonNegativeIntegerFlag,
+  getPresentStringFlag,
   getRequiredStringFlag
 } from '../arguments/flags'
+import { getOptionalPositiveIntegerValueFlag } from '../orchestration/numeric-flags'
 import { queryComputerTreeText } from './computer-tree-query'
 import { runComputerWait } from './computer-wait-command'
 import { RuntimeClientError } from '../runtime/connection/types'
@@ -82,9 +83,9 @@ export const COMPUTER_HANDLERS: Record<string, CommandHandler> = {
   },
   'computer get-app-state': async ({ flags, client, cwd, json }) => {
     const observeFlags = getComputerObserveFlags(flags)
-    const query = getOptionalStringFlag(flags, 'query')
-    const maxElements = getOptionalPositiveIntegerFlag(flags, 'max-elements')
-    const rootElementIndex = getOptionalNonNegativeIntegerFlag(flags, 'element-index')
+    const query = getPresentStringFlag(flags, 'query')
+    const maxElements = getOptionalPositiveIntegerValueFlag(flags, 'max-elements')
+    const rootElementIndex = getPresentNonNegativeIntegerFlag(flags, 'element-index')
     const target = await getComputerCommandTarget(flags, cwd, client)
     const result = await client.call('computer.getAppState', {
       ...target,
