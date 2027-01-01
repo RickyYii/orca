@@ -181,7 +181,7 @@ export const GOOGLE_WRITE_HANDLERS: Record<string, CommandHandler> = {
   'calendar create': async ({ flags, client, json, cwd }) => {
     const result = await callGoogle(client, 'google.calendar.create', {
       ...(await eventFields(flags, cwd)),
-      ...optional(flags, ['where']),
+      ...optional(flags, ['where'], getPresentNonBlankStringFlag),
       // An empty recurrence rule would silently create a one-off event.
       ...optional(flags, ['repeat'], getPresentNonBlankStringFlag)
     })
@@ -226,7 +226,7 @@ export const GOOGLE_WRITE_HANDLERS: Record<string, CommandHandler> = {
       ...googleCallParams(flags),
       with: addressList(flags, 'with'),
       duration: getRequiredStringFlag(flags, 'duration'),
-      ...optional(flags, ['hours', 'from', 'to'])
+      ...optional(flags, ['hours', 'from', 'to'], getPresentNonBlankStringFlag)
     })
     printResult(result, json, (view) => formatCalendarSuggest(view, followUpServerFlag(flags)))
   }
