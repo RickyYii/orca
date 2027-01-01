@@ -3,7 +3,7 @@ import { isResolvedJiraIssueMatch } from '#shared/jira/jira-issue-url'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import {
   getOptionalPositiveIntegerFlag,
-  getOptionalStringFlag,
+  getPresentNonBlankStringFlag,
   getRequiredStringFlag
 } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
@@ -26,7 +26,7 @@ function issueTarget(context: HandlerContext) {
 }
 
 function parseFilter(context: HandlerContext): JiraIssueFilter | undefined {
-  const value = getOptionalStringFlag(context.flags, 'filter')?.trim().toLowerCase()
+  const value = getPresentNonBlankStringFlag(context.flags, 'filter')?.toLowerCase()
   if (
     value === undefined ||
     value === 'assigned' ||
@@ -158,7 +158,7 @@ export const JIRA_HANDLERS: Record<string, CommandHandler> = {
     printResult(response, context.json, formatJiraTransitionList)
   },
   'jira assignee list': async (context) => {
-    const query = getOptionalStringFlag(context.flags, 'query')
+    const query = getPresentNonBlankStringFlag(context.flags, 'query')
     const target = await issueTarget(context)
     const response = await context.client.call('jira.listAssignableUsers', {
       key: target.key,

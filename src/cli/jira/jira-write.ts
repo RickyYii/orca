@@ -6,7 +6,6 @@ import {
   getOptionalJsonFlag,
   getOptionalStringFlag,
   getPresentNonBlankRepeatedStringFlag,
-  getRepeatedStringFlag,
   getRequiredStringFlag
 } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
@@ -171,7 +170,7 @@ async function create(context: HandlerContext): Promise<void> {
     }
   }
   const description = await readJiraBody(context, false)
-  const userFieldKeys = getRepeatedStringFlag(context.flags, 'user-field')
+  const userFieldKeys = getPresentNonBlankRepeatedStringFlag(context.flags, 'user-field')
   const target = await resolveJiraTarget(context)
   const { result: projects } = await context.client.call('jira.listProjects', {
     siteId: target.siteId,
