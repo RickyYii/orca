@@ -3,7 +3,7 @@ import { connectorOfferWorkspace, OFFER_SOURCES } from '#shared/bots/connectors/
 import { formatBotConnectors } from '#shared/bots/connectors/bot-connectors-view'
 import { readInjectedAgentSessionId } from '#shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import type { CommandHandler } from '../dispatch/dispatch'
-import { getOptionalStringFlag } from '../arguments/flags'
+import { getPresentStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callBots } from './bot-client'
@@ -14,8 +14,8 @@ export const BOT_CONNECTORS_HANDLERS: Record<string, CommandHandler> = {
     if (!callerSessionId) {
       throw new RuntimeClientError('invalid_argument', "Run this from a bot's chat.")
     }
-    const offer = getOptionalStringFlag(flags, 'offer')
-    const workspace = getOptionalStringFlag(flags, 'workspace')
+    const offer = getPresentStringFlag(flags, 'offer')
+    const workspace = getPresentStringFlag(flags, 'workspace')
     if (offer === undefined) {
       if (workspace) {
         throw new RuntimeClientError('invalid_argument', '--workspace goes with --offer.')
