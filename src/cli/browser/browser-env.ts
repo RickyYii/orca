@@ -42,7 +42,7 @@ export const BROWSER_ENV_HANDLERS: Record<string, CommandHandler> = {
     const height = getRequiredPositiveNumber(flags, 'height')
     // The host checks the size and scale ranges, so older CLIs get the same errors.
     const params: Record<string, unknown> = { width, height, hold: true }
-    const scale = getOptionalStringFlag(flags, 'scale')
+    const scale = getPresentStringFlag(flags, 'scale')
     if (scale) {
       const n = Number(scale)
       if (!Number.isFinite(n) || n <= 0) {
@@ -113,8 +113,8 @@ export const BROWSER_ENV_HANDLERS: Record<string, CommandHandler> = {
     printBrowserResult(result, json, () => `HTTP auth credentials set for ${user}`)
   },
   'set media': async ({ flags, client, cwd, json }) => {
-    const colorScheme = getOptionalStringFlag(flags, 'color-scheme')
-    const reducedMotion = getOptionalStringFlag(flags, 'reduced-motion')
+    const colorScheme = getPresentStringFlag(flags, 'color-scheme')
+    const reducedMotion = getPresentStringFlag(flags, 'reduced-motion')
     const target = await getBrowserCommandTarget(flags, cwd, client)
     const result = await client.call<unknown>('browser.setMedia', {
       colorScheme,
