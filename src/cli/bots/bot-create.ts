@@ -12,8 +12,8 @@ import { BOT_TEMPLATES, botTemplate } from '#shared/bots/create/bot-templates'
 import type { CommandHandler } from '../dispatch/dispatch'
 import {
   getOptionalStringFlag,
+  getPresentNonBlankRepeatedStringFlag,
   getPresentStringFlag,
-  getRepeatedStringFlag,
   getRequiredStringFlag
 } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
@@ -103,7 +103,7 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
   if (!callerSessionId) {
     throw new RuntimeClientError('invalid_argument', "Run this from a bot's chat.")
   }
-  const agent = agentFlag(getOptionalStringFlag(flags, 'agent'))
+  const agent = agentFlag(getPresentStringFlag(flags, 'agent'))
   const model = getPresentStringFlag(flags, 'model')
   const effort = getPresentStringFlag(flags, 'effort')
   if (model?.trim() === '' || effort?.trim() === '') {
@@ -114,7 +114,7 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
       ? applyBotAgentSetupEdit({ agent }, { kind: 'set', model, effort })?.launch
       : undefined
   const on = flags.has('on') ? getRequiredStringFlag(flags, 'on') : undefined
-  const templateId = getOptionalStringFlag(flags, 'template')
+  const templateId = getPresentStringFlag(flags, 'template')
   const template = templateId === undefined ? null : botTemplate(templateId)
   if (templateId !== undefined && !template) {
     throw new RuntimeClientError(
@@ -131,7 +131,7 @@ async function offer({ flags, client, json }: Parameters<CommandHandler>[0]): Pr
   }
   const field = (name: 'watches' | 'does' | 'reports') =>
     getOptionalStringFlag(flags, name) ?? template?.[name]
-  const worktreeSelectors = getRepeatedStringFlag(flags, 'worktree')
+  const worktreeSelectors = getPresentNonBlankRepeatedStringFlag(flags, 'worktree')
   if (on !== undefined && worktreeSelectors.length > 0) {
     throw new RuntimeClientError('invalid_argument', '--on cannot be combined with --worktree.')
   }
